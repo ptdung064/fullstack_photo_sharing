@@ -1,0 +1,11 @@
+{
+  "name": "fullstack-photo-sharing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Photo-sharing application with a React frontend and Express API",
+  "scripts": {
+    "start": "npm run start:frontend",
+    "start:frontend": "npm --prefix photo-sharing install && npm --prefix photo-sharing start",
+    "start:backend": "npm --prefix photo-sharing-server/photo-sharing-server install && npm --prefix photo-sharing-server/photo-sharing-server start"
+  }
+}
