@@ -6,8 +6,9 @@ const models = require("../modelData/models.js");
 const User = require("../db/userModel.js");
 const Photo = require("../db/photoModel.js");
 const SchemaInfo = require("../db/schemaInfo.js");
+const { hashPassword } = require("../lib/password.js");
 
-const versionString = "1.0";
+const versionString = "2.0";
 
 async function dbLoad() {
   try {
@@ -25,6 +26,8 @@ async function dbLoad() {
     const mapFakeId2RealId = {};
     for (const user of userModels) {
       const userObj = new User({
+        login_name: user.first_name.toLowerCase(),
+        password: hashPassword("password123"),
         first_name: user.first_name,
         last_name: user.last_name,
         location: user.location,

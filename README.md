@@ -9,10 +9,10 @@ This repository contains two separate apps:
 
 You need Node.js/npm and a MongoDB Atlas database.
 
-1. Create a private `.env` file in `photo-sharing-server/photo-sharing-server`
-   and set `DB_URL` to your MongoDB connection string. Use `.env.example` as a
-   template; never commit the real `.env` file.
-2. In a terminal at the repository root, load the sample data once:
+1. Copy `photo-sharing-server/photo-sharing-server/.env.example` to `.env` in
+   the same folder and set `DB_URL` to your MongoDB connection string. Keep the
+   real `.env` private.
+2. To use the sample accounts, load the sample data once:
 
    ```powershell
    cd photo-sharing-server/photo-sharing-server
@@ -20,6 +20,13 @@ You need Node.js/npm and a MongoDB Atlas database.
    node .\db\dbLoad.js
    npm start
    ```
+
+   **Warning:** `dbLoad.js` clears the existing users, photos, and comments
+   before adding samples. The sample login names are `ian`, `ellen`,
+   `peregrin`, `rey`, `april`, and `john`; their sample password is
+   `password123`. For an existing database you want to keep, do not run the
+   loader; start the API and register a new account instead. Older accounts
+   without a password cannot log in until you register an account.
 
 3. In a second terminal at the repository root, start the frontend:
 
@@ -31,6 +38,13 @@ The frontend opens at `http://localhost:3000`; the API listens on port `8081`
 locally and uses `PORT` when the hosting provider supplies it.
 The root `npm start` command starts the frontend. To start the API from the
 repository root, use `npm run start:backend` after configuring `DB_URL`.
+Set a long random `SESSION_SECRET` and the deployed frontend origin in
+`FRONTEND_URL` when deploying the backend. The default local session secret is
+only for development. Sessions are held in memory for this beginner project,
+so restarting the backend logs users out.
+
+The app supports login/logout, new account registration, comments on photos,
+and uploading images up to 10 MB.
 
 ## StackBlitz
 

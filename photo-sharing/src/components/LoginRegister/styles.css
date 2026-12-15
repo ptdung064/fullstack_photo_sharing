@@ -1,0 +1,9 @@
+.login-register {
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.login-form,
+.register-form {
+  padding: 24px;
+}

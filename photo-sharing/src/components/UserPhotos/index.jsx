@@ -1,16 +1,20 @@
 import React, { useEffect, useState } from "react";
 import {
+  Alert,
+  Button,
   Card,
   CardContent,
   CardMedia,
   Divider,
   Stack,
+  TextField,
   Typography,
 } from "@mui/material";
 import { Link, useParams } from "react-router-dom";
 
 import "./styles.css";
-import fetchModel from "../../lib/fetchModelData";
+import fetchModel, { API_BASE_URL } from "../../lib/fetchModelData";
+import { useAuth } from "../../context/AuthContext";
 import kenobi1 from "../../images/kenobi1.jpg";
 import kenobi2 from "../../images/kenobi2.jpg";
 import kenobi3 from "../../images/kenobi3.jpg";
@@ -53,10 +57,14 @@ function formatDateTime(value) {
 
 function UserPhotos() {
   const { userId } = useParams();
+  const { user: loggedInUser } = useAuth();
   const [user, setUser] = useState(null);
   const [photos, setPhotos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [commentText, setCommentText] = useState({});
+  const [commentError, setCommentError] = useState("");
+  const [submittingPhotoId, setSubmittingPhotoId] = useState("");
 
   useEffect(() => {
     let isCurrent = true;
@@ -90,6 +98,36 @@ function UserPhotos() {
     };
   }, [userId]);
 
+  async function handleCommentSubmit(event, photoId) {
+    event.preventDefault();
+    const text = (commentText[photoId] || "").trim();
+    if (!text) {
+      setCommentError("Comment cannot be empty.");
+      return;
+    }
+
+    setCommentError("");
+    setSubmittingPhotoId(photoId);
+    try {
+      const newComment = await fetchModel(
+        `/commentsOfPhoto/${encodeURIComponent(photoId)}`,
+        { method: "POST", body: { comment: text } }
+      );
+      setPhotos((currentPhotos) =>
+        currentPhotos.map((photo) =>
+          photo._id === photoId
+            ? { ...photo, comments: [...photo.comments, newComment] }
+            : photo
+        )
+      );
+      setCommentText((current) => ({ ...current, [photoId]: "" }));
+    } catch (requestError) {
+      setCommentError(requestError.message);
+    } finally {
+      setSubmittingPhotoId("");
+    }
+  }
+
   if (loading) {
     return <Typography role="status">Loading photos...</Typography>;
   }
@@ -112,18 +150,15 @@ function UserPhotos() {
       ) : (
         photos.map((photo) => (
           <Card key={photo._id} variant="outlined">
-            {photoImages[photo.file_name] ? (
-              <CardMedia
-                component="img"
-                image={photoImages[photo.file_name]}
-                alt={`Ảnh ${photo.file_name}`}
-                className="user-photo-image"
-              />
-            ) : (
-              <Typography className="user-photo-missing" role="alert">
-                Không tìm thấy ảnh: {photo.file_name}
-              </Typography>
-            )}
+            <CardMedia
+              component="img"
+              image={
+                photoImages[photo.file_name] ||
+                `${API_BASE_URL}/images/${encodeURIComponent(photo.file_name)}`
+              }
+              alt={`Ảnh ${photo.file_name}`}
+              className="user-photo-image"
+            />
             <CardContent>
               <Typography variant="body2" color="text.secondary" gutterBottom>
                 Đăng lúc: {formatDateTime(photo.date_time)}
@@ -154,6 +189,41 @@ function UserPhotos() {
                   Chưa có bình luận cho ảnh này.
                 </Typography>
               )}
+              {commentError && (
+                <Alert severity="error" sx={{ mt: 2 }}>
+                  {commentError}
+                </Alert>
+              )}
+              <Stack
+                component="form"
+                onSubmit={(event) => handleCommentSubmit(event, photo._id)}
+                spacing={1}
+                sx={{ mt: 2 }}
+              >
+                <TextField
+                  label={`Add a comment as ${loggedInUser.first_name}`}
+                  value={commentText[photo._id] || ""}
+                  onChange={(event) =>
+                    setCommentText((current) => ({
+                      ...current,
+                      [photo._id]: event.target.value,
+                    }))
+                  }
+                  multiline
+                  minRows={2}
+                  required
+                />
+                <Button
+                  type="submit"
+                  variant="contained"
+                  disabled={submittingPhotoId === photo._id}
+                  sx={{ alignSelf: "flex-start" }}
+                >
+                  {submittingPhotoId === photo._id
+                    ? "Posting..."
+                    : "Post comment"}
+                </Button>
+              </Stack>
             </CardContent>
           </Card>
         ))

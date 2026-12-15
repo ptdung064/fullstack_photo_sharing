@@ -1,16 +1,27 @@
 import React, { useEffect, useState } from "react";
-import { AppBar, Toolbar, Typography } from "@mui/material";
+import {
+  Alert,
+  AppBar,
+  Button,
+  Stack,
+  Toolbar,
+  Typography,
+} from "@mui/material";
 
-import { useLocation } from "react-router-dom";
+import { Link as RouterLink, useLocation, useNavigate } from "react-router-dom";
 
 import "./styles.css";
 import fetchModel from "../../lib/fetchModelData";
+import { useAuth } from "../../context/AuthContext";
 
 const APP_OWNER_NAME = "Phạm Tiến Dũng B23DCAT064";
 
 function TopBar() {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const [pageContext, setPageContext] = useState("All Users");
+  const [logoutError, setLogoutError] = useState("");
 
   useEffect(() => {
     const userMatch = location.pathname.match(/^\/users\/([^/]+)\/?$/);
@@ -18,7 +29,23 @@ function TopBar() {
     const match = userMatch || photosMatch;
 
     if (!match) {
-      setPageContext("All Users");
+      setPageContext(
+        location.pathname === "/login" || location.pathname === "/register"
+          ? "Please Login"
+          : location.pathname === "/photos/new"
+            ? "Add a photo"
+            : "All Users"
+      );
+      return undefined;
+    }
+
+    if (!user || match[1] === user._id) {
+      if (user) {
+        const name = `${user.first_name} ${user.last_name}`;
+        setPageContext(userMatch ? name : `Photos of ${name}`);
+      } else {
+        setPageContext(userMatch ? "User profile" : "User photos");
+      }
       return undefined;
     }
 
@@ -29,6 +56,10 @@ function TopBar() {
     fetchModel(`/user/${encodeURIComponent(match[1])}`)
       .then((user) => {
         if (isCurrent) {
+          if (!user) {
+            setPageContext(defaultContext);
+            return;
+          }
           const name = `${user.first_name} ${user.last_name}`;
           setPageContext(userMatch ? name : `Photos of ${name}`);
         }
@@ -42,7 +73,17 @@ function TopBar() {
     return () => {
       isCurrent = false;
     };
-  }, [location.pathname]);
+  }, [location.pathname, user]);
+
+  async function handleLogout() {
+    setLogoutError("");
+    try {
+      await logout();
+      navigate("/login", { replace: true });
+    } catch (error) {
+      setLogoutError(error.message);
+    }
+  }
 
   return (
     <AppBar position="absolute" className="topbar-appBar">
@@ -55,7 +96,36 @@ function TopBar() {
         <Typography variant="h6">{APP_OWNER_NAME}</Typography>
 
         <Typography variant="body1">{pageContext}</Typography>
+        <Stack direction="row" spacing={1} alignItems="center">
+          <Typography variant="body2">
+            {user ? `Hi ${user.first_name}` : "Please Login"}
+          </Typography>
+          {user ? (
+            <>
+              <Button
+                component={RouterLink}
+                to="/photos/new"
+                color="inherit"
+                size="small"
+              >
+                Add Photo
+              </Button>
+              <Button
+                onClick={handleLogout}
+                color="inherit"
+                size="small"
+              >
+                Logout
+              </Button>
+            </>
+          ) : null}
+        </Stack>
       </Toolbar>
+      {logoutError && (
+        <Alert severity="error" onClose={() => setLogoutError("")}>
+          {logoutError}
+        </Alert>
+      )}
     </AppBar>
   );
 }
